@@ -28,6 +28,11 @@ go.work.sum
 .env
 
 # Editor/IDE
-# .idea/
-# .vscode/
-./irrigation
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Built binaries
+irrigation
+irrigationctl
