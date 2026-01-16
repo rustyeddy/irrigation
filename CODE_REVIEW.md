@@ -568,20 +568,23 @@ if err := httpServer.Shutdown(ctx); err != nil {
 **File**: `Makefile`
 
 Several issues:
-1. Line 10: `git update --init` should be `git submodule update --init` (if intended for submodules)
+1. Line 10: `git update --init` is invalid syntax (no such git command)
+   - If submodules are used: change to `git submodule update --init`
+   - Otherwise: remove this target as it serves no purpose
 2. Missing `build` target referenced in line 7 and 38
-3. BINARY_NAME variable not defined but used in multiple targets
+3. BINARY_NAME variable not defined (lines 34, 50) but `IRRIGATION_BINARY` and `IRRIGATIONCTL_BINARY` are defined (lines 2-3)
 4. `irrigation` and `irrigationctl` targets referenced but not defined
 
 **Recommended fixes**:
 ```makefile
-BINARY_NAME = irrigation
-
+# Use the defined variable or define BINARY_NAME
 build:
-	go build -o $(BINARY_NAME) ./cmd/irrigation
+	go build -o $(IRRIGATION_BINARY) ./cmd/irrigation
 
+# Remove init target if submodules aren't used, or fix if they are:
 init:
-	git submodule update --init
+	@echo "Running project initialization..."
+	go mod download
 ```
 
 #### 11.2 Version Management
@@ -675,12 +678,16 @@ irrigationctl
 ## Conclusion
 
 This is a well-architected, clean codebase that demonstrates good Go practices. The main gaps are:
-1. **Testing** - Critical for hardware control code
-2. **Error handling** - Several silent failures
+1. **Testing** - Critical for hardware control code (NO TESTS CURRENTLY EXIST)
+2. **Error handling** - Several silent failures (particularly in MQTT observer)
 3. **Documentation** - Needs more comprehensive docs
 4. **Build system** - Makefile needs fixes
 
-The code is production-ready with the critical fixes applied, especially adding tests and improving error handling.
+**Important**: This code review identifies issues that need to be addressed. The code will be production-ready **after** implementing the critical fixes, especially:
+- Adding comprehensive test coverage
+- Fixing silent error handling in MQTT observer
+- Validating all configuration parameters
+- Fixing Makefile issues
 
 ## Positive Highlights 🌟
 
