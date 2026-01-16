@@ -1,0 +1,95 @@
+PIENV		= env GOOS=linux GOARCH=arm GOARM=7
+IRRIGATION_BINARY	= irrigation
+IRRIGATIONCTL_BINARY	= irrigationctl
+# TODO read the version from version.go
+VERSION?	= 0.0.1	
+
+all: test build
+
+init:
+	git update --init 
+
+fmt:
+	gofmt -s -w .
+
+vet:
+	go vet ./...
+
+test:
+	rm -f cover.out
+	go test -benchmem -coverprofile=cover.out -cover ./...
+
+verbose:
+	rm -f cover.out
+	go test -v -coverprofile=cover.out -cover ./...
+
+coverage: test
+	go tool cover -func=cover.out
+
+html: test
+	rm -f coverage.html
+	go tool cover -html=cover.out -o coverage.html
+
+clean:
+	rm -f ${BINARY_NAME}
+	rm -f cover.out coverage.html
+
+ci: fmt vet test build
+
+# Installation targets
+INSTALL_DIR=/opt/irrigation
+BIN_DIR=$(INSTALL_DIR)/bin
+DATA_DIR=$(INSTALL_DIR)/data
+SERVICE_FILE=irrigation.service
+SYSTEMD_DIR=/etc/systemd/system
+
+install: build
+	@echo "Installing irrigation to $(BIN_DIR)..."
+	sudo mkdir -p $(BIN_DIR)
+	sudo mkdir -p $(DATA_DIR)
+	sudo cp $(BINARY_NAME) $(BIN_DIR)/$(BINARY_NAME)
+	sudo chmod +x $(BIN_DIR)/$(BINARY_NAME)
+	@echo "Creating or updating irrigation user..."
+	if id -u irrigation >/dev/null 2>&1; then \
+		echo "User irrigation exists, updating settings..."; \
+		sudo usermod -s /bin/false -d $(INSTALL_DIR) irrigation; \
+	else \
+		echo "User irrigation does not exist, creating..."; \
+		sudo useradd -r -s /bin/false -d $(INSTALL_DIR) irrigation; \
+	fi
+	sudo chown -R irrigation:irrigation $(INSTALL_DIR)
+	@echo "Installation complete: $(BIN_DIR)/$(BINARY_NAME)"
+
+install-service: install
+	@echo "Installing systemd service..."
+	sudo cp $(SERVICE_FILE) $(SYSTEMD_DIR)/$(SERVICE_FILE)
+	sudo systemctl daemon-reload
+	@echo "Service installed. Enable with: sudo systemctl enable irrigation.service"
+	@echo "Start with: sudo systemctl start irrigation.service"
+
+enable-service:
+	@echo "Enabling and starting irrigation service..."
+	sudo systemctl enable $(SERVICE_FILE)
+	sudo systemctl start $(SERVICE_FILE)
+	sudo systemctl status $(SERVICE_FILE)
+
+uninstall-service:
+	@echo "Stopping and disabling irrigation service..."
+	-sudo systemctl stop $(SERVICE_FILE)
+	-sudo systemctl disable $(SERVICE_FILE)
+	sudo rm -f $(SYSTEMD_DIR)/$(SERVICE_FILE)
+	sudo systemctl daemon-reload
+	@echo "Service uninstalled"
+
+uninstall: uninstall-service
+	@echo "Removing irrigation installation..."
+	sudo rm -rf $(INSTALL_DIR)
+	@echo "Uninstallation complete"
+
+service-status:
+	sudo systemctl status $(SERVICE_FILE)
+
+service-logs:
+	sudo journalctl -u $(SERVICE_FILE) -f
+
+.PHONY: all build irrigation irrigationctl clean ci fmt run test vet install install-service enable-service uninstall-service uninstall service-status service-logs $(SUBDIRS)
