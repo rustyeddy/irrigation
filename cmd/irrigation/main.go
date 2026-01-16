@@ -15,14 +15,14 @@ import (
 
 func main() {
 	var (
-		mock      = flag.Bool("mock", true, "use mock sensor/relay (set false when wiring real devices)")
-		low       = flag.Float64("low", 0.35, "low-water mark (pump turns ON at/below this)")
-		high      = flag.Float64("high", 0.55, "high-water mark (pump turns OFF at/above this)")
-		every     = flag.Duration("every", 1*time.Second, "sampling interval")
-		minOn     = flag.Duration("min-on", 10*time.Second, "minimum pump ON duration")
-		minOff    = flag.Duration("min-off", 10*time.Second, "minimum pump OFF duration")
-		maxOn     = flag.Duration("max-on", 10*time.Minute, "maximum continuous ON duration (safety cutoff)")
-		window    = flag.Int("window", 10, "moving average window size")
+		mock   = flag.Bool("mock", true, "use mock sensor/relay (set false when wiring real devices)")
+		low    = flag.Float64("low", 0.35, "low-water mark (pump turns ON at/below this)")
+		high   = flag.Float64("high", 0.55, "high-water mark (pump turns OFF at/above this)")
+		every  = flag.Duration("every", 1*time.Second, "sampling interval")
+		minOn  = flag.Duration("min-on", 10*time.Second, "minimum pump ON duration")
+		minOff = flag.Duration("min-off", 10*time.Second, "minimum pump OFF duration")
+		maxOn  = flag.Duration("max-on", 10*time.Minute, "maximum continuous ON duration (safety cutoff)")
+		window = flag.Int("window", 10, "moving average window size")
 
 		httpAddr  = flag.String("http", "", "HTTP listen address (e.g. :8080). Empty disables HTTP.")
 		mqttURL   = flag.String("mqtt", "", "MQTT broker URL (e.g. tcp://localhost:1883). Empty disables MQTT.")
